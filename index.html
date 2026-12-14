@@ -3,20 +3,198 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>短期記憶トレーナー</title>
+  <title>短期記憶トレーナー | 数字覚え</title>
   <link rel="stylesheet" href="./css/style.css">
 </head>
 <body>
   <header class="app-header">
-    <div class="container">
+    <div class="container header-inner">
       <h1 class="app-title">短期記憶トレーナー</h1>
+      <span class="mode-badge">数字覚え</span>
     </div>
   </header>
 
   <main id="app" class="container app-main">
-    <section class="card placeholder-section" aria-labelledby="welcome-heading">
-      <h2 id="welcome-heading">準備中</h2>
-      <p>短期記憶トレーニングのコンテンツをここに実装していきます。</p>
+    <!-- 設定画面 -->
+    <section id="view-settings" class="card view-section" aria-labelledby="settings-heading">
+      <div class="section-header">
+        <h2 id="settings-heading">数字覚えトレーニング</h2>
+        <p class="section-desc">表示される数字を記憶し、消えたあとに入力してください。</p>
+      </div>
+
+      <div class="stats-bar" aria-label="これまでの成績">
+        <div class="stat-item">
+          <span class="stat-label">プレイ回数</span>
+          <strong id="stat-plays" class="stat-value">0</strong>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">正答率</span>
+          <strong id="stat-accuracy" class="stat-value">-</strong>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">連続正解</span>
+          <strong id="stat-streak" class="stat-value">0</strong>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">最高連続</span>
+          <strong id="stat-best-streak" class="stat-value">0</strong>
+        </div>
+      </div>
+
+      <form id="settings-form" class="settings-form">
+        <fieldset class="setting-group">
+          <legend>進行方式</legend>
+          <div class="option-grid option-grid-2" role="radiogroup" aria-label="進行方式">
+            <label class="option-card">
+              <input type="radio" name="lengthMode" value="fixed" checked>
+              <span>桁数指定</span>
+            </label>
+            <label class="option-card">
+              <input type="radio" name="lengthMode" value="random">
+              <span>桁数ランダム（3〜6桁）</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset id="digit-count-group" class="setting-group">
+          <legend>桁数</legend>
+          <div class="option-grid option-grid-4" role="radiogroup" aria-label="桁数">
+            <label class="option-card">
+              <input type="radio" name="fixedDigits" value="3">
+              <span>3桁</span>
+            </label>
+            <label class="option-card">
+              <input type="radio" name="fixedDigits" value="4" checked>
+              <span>4桁</span>
+            </label>
+            <label class="option-card">
+              <input type="radio" name="fixedDigits" value="5">
+              <span>5桁</span>
+            </label>
+            <label class="option-card">
+              <input type="radio" name="fixedDigits" value="6">
+              <span>6桁</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="setting-group">
+          <legend>出題ルール</legend>
+          <div class="option-grid option-grid-2" role="radiogroup" aria-label="出題ルール">
+            <label class="option-card">
+              <input type="radio" name="orderMode" value="forward" checked>
+              <span>順唱（そのまま）</span>
+            </label>
+            <label class="option-card">
+              <input type="radio" name="orderMode" value="backward">
+              <span>逆唱（後ろから）</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="setting-group">
+          <legend>出題形式</legend>
+          <div class="option-grid option-grid-2" role="radiogroup" aria-label="出題形式">
+            <label class="option-card">
+              <input type="radio" name="displayMode" value="batch" checked>
+              <span>一括表示</span>
+            </label>
+            <label id="sequential-option-card" class="option-card">
+              <input id="display-mode-sequential" type="radio" name="displayMode" value="sequential" disabled>
+              <span class="option-with-sub">
+                <span>順次表示</span>
+                <small id="sequential-unlock-note" class="unlock-note">あと5回プレイで解放</small>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+
+        <button type="submit" class="btn btn-primary btn-lg btn-block">スタート</button>
+      </form>
+    </section>
+
+    <!-- 記憶フェーズ -->
+    <section id="view-memorize" class="card view-section" hidden aria-live="polite">
+      <div class="phase-header">
+        <span id="memorize-meta" class="phase-meta">4桁・順唱・一括表示</span>
+        <span class="phase-hint">数字を覚えてください</span>
+      </div>
+
+      <div class="memorize-stage">
+        <div id="memorize-display" class="memorize-display" aria-label="出題される数字"></div>
+      </div>
+
+      <div class="progress-track" aria-hidden="true">
+        <div id="memorize-progress" class="progress-fill"></div>
+      </div>
+
+      <div class="phase-actions">
+        <button id="btn-cancel-memorize" type="button" class="btn btn-ghost">中断して戻る</button>
+      </div>
+    </section>
+
+    <!-- 回答フェーズ -->
+    <section id="view-answer" class="card view-section" hidden>
+      <div class="phase-header">
+        <span id="answer-meta" class="phase-meta">4桁</span>
+        <p id="answer-instruction" class="answer-instruction">表示された通りに入力してください</p>
+      </div>
+
+      <div class="answer-box-wrap">
+        <div id="answer-display" class="answer-display" aria-live="polite" aria-label="入力中の数字"></div>
+        <div id="answer-length-counter" class="answer-counter">0 / 4 桁</div>
+      </div>
+
+      <div class="numpad" role="group" aria-label="数字入力テンキー">
+        <button type="button" class="numpad-btn" data-key="1">1</button>
+        <button type="button" class="numpad-btn" data-key="2">2</button>
+        <button type="button" class="numpad-btn" data-key="3">3</button>
+        <button type="button" class="numpad-btn" data-key="4">4</button>
+        <button type="button" class="numpad-btn" data-key="5">5</button>
+        <button type="button" class="numpad-btn" data-key="6">6</button>
+        <button type="button" class="numpad-btn" data-key="7">7</button>
+        <button type="button" class="numpad-btn" data-key="8">8</button>
+        <button type="button" class="numpad-btn" data-key="9">9</button>
+        <button type="button" class="numpad-btn numpad-btn-sub" data-action="clear">クリア</button>
+        <button type="button" class="numpad-btn" data-key="0">0</button>
+        <button type="button" class="numpad-btn numpad-btn-sub" data-action="backspace" aria-label="1文字消す">⌫</button>
+      </div>
+
+      <div class="answer-actions">
+        <button id="btn-submit-answer" type="button" class="btn btn-primary btn-lg btn-block" disabled>回答する</button>
+      </div>
+    </section>
+
+    <!-- 結果フェーズ -->
+    <section id="view-result" class="card view-section" hidden aria-live="polite">
+      <div id="result-banner" class="result-banner">
+        <h2 id="result-title" class="result-title">正解！</h2>
+        <p id="result-subtitle" class="result-subtitle"></p>
+      </div>
+
+      <div id="unlock-notice" class="unlock-notice" hidden>
+        <strong>新モード解放！</strong> 「順次表示」が選べるようになりました。
+      </div>
+
+      <dl class="comparison-list">
+        <div class="comparison-row">
+          <dt>出題された数字</dt>
+          <dd id="result-question" class="mono-digits">-</dd>
+        </div>
+        <div id="result-expected-row" class="comparison-row">
+          <dt>正解の入力</dt>
+          <dd id="result-expected" class="mono-digits">-</dd>
+        </div>
+        <div class="comparison-row">
+          <dt>あなたの回答</dt>
+          <dd id="result-user-answer" class="mono-digits">-</dd>
+        </div>
+      </dl>
+
+      <div class="result-actions">
+        <button id="btn-retry" type="button" class="btn btn-primary btn-lg">同じ設定でもう一度</button>
+        <button id="btn-back-settings" type="button" class="btn btn-secondary btn-lg">設定に戻る</button>
+      </div>
     </section>
   </main>
 
