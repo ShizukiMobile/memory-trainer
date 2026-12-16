@@ -3,28 +3,39 @@
  */
 
 import {
-  UNLOCK_SEQUENTIAL_PLAYS,
+  UNLOCK_SEQUENTIAL_NORMAL_PLAYS,
   loadStats,
-  recordGameResult,
+  recordEndlessSession,
+  recordNormalSession,
 } from './storage.js';
 import {
+  ENDLESS_INITIAL_LIVES,
   SEQUENTIAL_GAP_MS,
   SEQUENTIAL_STEP_MS,
   evaluateAnswer,
   generateDigits,
   getBatchDisplayDurationMs,
   resolveDigitCount,
+  resolveNormalQuestionCount,
 } from './numberGame.js';
 
 const state = {
-  phase: 'settings', // 'settings' | 'memorize' | 'answer' | 'result'
+  phase: 'settings', // 'settings' | 'memorize' | 'answer' | 'roundResult' | 'sessionResult'
   settings: {
+    playMode: 'normal',
+    questionCount: 5,
     lengthMode: 'fixed',
     fixedDigits: 4,
     customMin: 3,
     customMax: 12,
     orderMode: 'forward',
     displayMode: 'batch',
+  },
+  session: {
+    questionNumber: 0,
+    totalQuestions: 5,
+    correctCount: 0,
+    lives: ENDLESS_INITIAL_LIVES,
   },
   currentDigits: '',
   userInput: '',
@@ -39,15 +50,17 @@ function cacheDom() {
     settings: document.getElementById('view-settings'),
     memorize: document.getElementById('view-memorize'),
     answer: document.getElementById('view-answer'),
-    result: document.getElementById('view-result'),
+    roundResult: document.getElementById('view-round-result'),
+    sessionResult: document.getElementById('view-session-result'),
   };
 
-  dom.statPlays = document.getElementById('stat-plays');
-  dom.statAccuracy = document.getElementById('stat-accuracy');
-  dom.statStreak = document.getElementById('stat-streak');
-  dom.statBestStreak = document.getElementById('stat-best-streak');
+  dom.statNormalPlays = document.getElementById('stat-normal-plays');
+  dom.statNormalAccuracy = document.getElementById('stat-normal-accuracy');
+  dom.statEndlessPlays = document.getElementById('stat-endless-plays');
+  dom.statEndlessBest = document.getElementById('stat-endless-best');
 
   dom.settingsForm = document.getElementById('settings-form');
+  dom.normalCountGroup = document.getElementById('normal-count-group');
   dom.digitCountGroup = document.getElementById('digit-count-group');
   dom.customRangeGroup = document.getElementById('custom-range-group');
   dom.customMinSelect = document.getElementById('custom-min-digits');
@@ -55,11 +68,15 @@ function cacheDom() {
   dom.sequentialInput = document.getElementById('display-mode-sequential');
   dom.sequentialUnlockNote = document.getElementById('sequential-unlock-note');
 
+  dom.memorizeSessionStatus = document.getElementById('memorize-session-status');
+  dom.memorizeLivesStatus = document.getElementById('memorize-lives-status');
   dom.memorizeMeta = document.getElementById('memorize-meta');
   dom.memorizeDisplay = document.getElementById('memorize-display');
   dom.memorizeProgress = document.getElementById('memorize-progress');
   dom.btnCancelMemorize = document.getElementById('btn-cancel-memorize');
 
+  dom.answerSessionStatus = document.getElementById('answer-session-status');
+  dom.answerLivesStatus = document.getElementById('answer-lives-status');
   dom.answerMeta = document.getElementById('answer-meta');
   dom.answerInstruction = document.getElementById('answer-instruction');
   dom.answerDisplay = document.getElementById('answer-display');
@@ -67,14 +84,28 @@ function cacheDom() {
   dom.numpad = document.querySelector('.numpad');
   dom.btnSubmitAnswer = document.getElementById('btn-submit-answer');
 
-  dom.resultBanner = document.getElementById('result-banner');
-  dom.resultTitle = document.getElementById('result-title');
-  dom.resultSubtitle = document.getElementById('result-subtitle');
+  dom.roundSessionStatus = document.getElementById('round-session-status');
+  dom.roundLivesStatus = document.getElementById('round-lives-status');
+  dom.roundResultBanner = document.getElementById('round-result-banner');
+  dom.roundResultTitle = document.getElementById('round-result-title');
+  dom.roundResultSubtitle = document.getElementById('round-result-subtitle');
+  dom.roundQuestion = document.getElementById('round-question');
+  dom.roundExpectedRow = document.getElementById('round-expected-row');
+  dom.roundExpected = document.getElementById('round-expected');
+  dom.roundUserAnswer = document.getElementById('round-user-answer');
+  dom.btnNextRound = document.getElementById('btn-next-round');
+  dom.btnAbortSession = document.getElementById('btn-abort-session');
+
+  dom.sessionResultTitle = document.getElementById('session-result-title');
+  dom.sessionResultSubtitle = document.getElementById('session-result-subtitle');
   dom.unlockNotice = document.getElementById('unlock-notice');
-  dom.resultQuestion = document.getElementById('result-question');
-  dom.resultExpectedRow = document.getElementById('result-expected-row');
-  dom.resultExpected = document.getElementById('result-expected');
-  dom.resultUserAnswer = document.getElementById('result-user-answer');
+  dom.newBestNotice = document.getElementById('new-best-notice');
+  dom.sessionStat1Label = document.getElementById('session-stat1-label');
+  dom.sessionStat1Value = document.getElementById('session-stat1-value');
+  dom.sessionStat2Label = document.getElementById('session-stat2-label');
+  dom.sessionStat2Value = document.getElementById('session-stat2-value');
+  dom.sessionStat3Label = document.getElementById('session-stat3-label');
+  dom.sessionStat3Value = document.getElementById('session-stat3-value');
   dom.btnRetry = document.getElementById('btn-retry');
   dom.btnBackSettings = document.getElementById('btn-back-settings');
 }
@@ -103,24 +134,41 @@ function showView(phase) {
   }
 }
 
+function formatLives(lives) {
+  const filled = '♥'.repeat(Math.max(0, lives));
+  const empty = '♡'.repeat(Math.max(0, ENDLESS_INITIAL_LIVES - lives));
+  return `ライフ ${filled}${empty}`;
+}
+
+function updateSessionStatusElements(sessionEl, livesEl) {
+  const isEndless = state.settings.playMode === 'endless';
+  if (isEndless) {
+    sessionEl.textContent = `第 ${state.session.questionNumber} 問（正解 ${state.session.correctCount}）`;
+    livesEl.textContent = formatLives(state.session.lives);
+    livesEl.hidden = false;
+  } else {
+    sessionEl.textContent = `第 ${state.session.questionNumber} / ${state.session.totalQuestions} 問`;
+    livesEl.hidden = true;
+  }
+}
+
 function renderSettingsState() {
   const stats = loadStats();
-  dom.statPlays.textContent = String(stats.totalPlays);
-  dom.statAccuracy.textContent =
-    stats.totalPlays > 0
-      ? `${Math.round((stats.correctCount / stats.totalPlays) * 100)}%`
+  dom.statNormalPlays.textContent = String(stats.normalPlays);
+  dom.statNormalAccuracy.textContent =
+    stats.normalQuestions > 0
+      ? `${Math.round((stats.normalCorrect / stats.normalQuestions) * 100)}%`
       : '-';
-  dom.statStreak.textContent = String(stats.currentStreak);
-  dom.statBestStreak.textContent = String(stats.bestStreak);
+  dom.statEndlessPlays.textContent = String(stats.endlessPlays);
+  dom.statEndlessBest.textContent = `${stats.endlessBestScore}問`;
 
-  // 順次表示のアンロック状態反映
   if (stats.sequentialUnlocked) {
     dom.sequentialInput.disabled = false;
     dom.sequentialUnlockNote.textContent = '解放済み';
   } else {
     dom.sequentialInput.disabled = true;
-    const remaining = Math.max(1, UNLOCK_SEQUENTIAL_PLAYS - stats.totalPlays);
-    dom.sequentialUnlockNote.textContent = `あと${remaining}回プレイで解放`;
+    const remaining = Math.max(1, UNLOCK_SEQUENTIAL_NORMAL_PLAYS - stats.normalPlays);
+    dom.sequentialUnlockNote.textContent = `ノーマルあと${remaining}回で解放`;
     if (dom.sequentialInput.checked) {
       const batchInput = dom.settingsForm.querySelector('input[name="displayMode"][value="batch"]');
       if (batchInput) {
@@ -129,7 +177,17 @@ function renderSettingsState() {
     }
   }
 
+  updatePlayModeControls();
   updateLengthModeControls();
+}
+
+function updatePlayModeControls() {
+  const selectedPlayMode = dom.settingsForm.querySelector('input[name="playMode"]:checked')?.value;
+  const isNormal = selectedPlayMode !== 'endless';
+  dom.normalCountGroup.hidden = !isNormal;
+  for (const input of dom.normalCountGroup.querySelectorAll('input')) {
+    input.disabled = !isNormal;
+  }
 }
 
 function updateLengthModeControls() {
@@ -160,6 +218,8 @@ function syncCustomRange(changedField) {
 function readSettingsFromForm() {
   const formData = new FormData(dom.settingsForm);
   const stats = loadStats();
+  const playMode = formData.get('playMode') === 'endless' ? 'endless' : 'normal';
+  const questionCount = resolveNormalQuestionCount(formData.get('questionCount'));
   const lengthMode = String(formData.get('lengthMode') || 'fixed');
   const fixedDigits = Number(formData.get('fixedDigits') || 4);
   const customMin = Number(dom.customMinSelect.value || 3);
@@ -172,6 +232,8 @@ function readSettingsFromForm() {
   }
 
   state.settings = {
+    playMode,
+    questionCount,
     lengthMode,
     fixedDigits,
     customMin,
@@ -181,8 +243,19 @@ function readSettingsFromForm() {
   };
 }
 
-function startRound() {
+function startSession() {
+  state.session = {
+    questionNumber: 0,
+    totalQuestions: state.settings.questionCount,
+    correctCount: 0,
+    lives: ENDLESS_INITIAL_LIVES,
+  };
+  startNextRound();
+}
+
+function startNextRound() {
   clearTimers();
+  state.session.questionNumber += 1;
   const digitCount = resolveDigitCount(state.settings.lengthMode, state.settings);
   state.currentDigits = generateDigits(digitCount);
   state.userInput = '';
@@ -190,6 +263,7 @@ function startRound() {
   const orderLabel = state.settings.orderMode === 'backward' ? '逆唱' : '順唱';
   const displayLabel = state.settings.displayMode === 'sequential' ? '順次表示' : '一括表示';
   dom.memorizeMeta.textContent = `${digitCount}桁・${orderLabel}・${displayLabel}`;
+  updateSessionStatusElements(dom.memorizeSessionStatus, dom.memorizeLivesStatus);
 
   showView('memorize');
 
@@ -227,7 +301,6 @@ function runBatchDisplay(digits) {
 
 function runSequentialDisplay(digits) {
   const total = digits.length;
-  const stepTotalMs = SEQUENTIAL_STEP_MS + SEQUENTIAL_GAP_MS;
 
   const showStep = (index) => {
     if (state.phase !== 'memorize') {
@@ -240,7 +313,7 @@ function runSequentialDisplay(digits) {
 
     dom.memorizeDisplay.textContent = digits[index];
     dom.memorizeDisplay.classList.remove('is-flash');
-    void dom.memorizeDisplay.offsetWidth; // アニメーション再トリガー
+    void dom.memorizeDisplay.offsetWidth;
     dom.memorizeDisplay.classList.add('is-flash');
     dom.memorizeProgress.style.transform = `scaleX(${(index + 1) / total})`;
 
@@ -255,9 +328,6 @@ function runSequentialDisplay(digits) {
 
   dom.memorizeProgress.style.transform = 'scaleX(0)';
   showStep(0);
-
-  // 万一タイマーずれが起きないよう、合計時間は stepTotalMs * total
-  void stepTotalMs;
 }
 
 function enterAnswerPhase() {
@@ -265,6 +335,7 @@ function enterAnswerPhase() {
   const targetLen = state.currentDigits.length;
   const isBackward = state.settings.orderMode === 'backward';
 
+  updateSessionStatusElements(dom.answerSessionStatus, dom.answerLivesStatus);
   dom.answerMeta.textContent = `${targetLen}桁・${isBackward ? '逆唱' : '順唱'}`;
   dom.answerInstruction.textContent = isBackward
     ? '表示された数字を【後ろから逆順】で入力してください'
@@ -318,6 +389,13 @@ function clearInput() {
   renderAnswerInput();
 }
 
+function isSessionFinished() {
+  if (state.settings.playMode === 'endless') {
+    return state.session.lives <= 0;
+  }
+  return state.session.questionNumber >= state.session.totalQuestions;
+}
+
 function submitAnswer() {
   if (state.phase !== 'answer') {
     return;
@@ -331,27 +409,87 @@ function submitAnswer() {
     state.currentDigits,
     state.settings.orderMode
   );
-  const { stats, newlyUnlocked } = recordGameResult(isCorrect);
 
-  dom.resultBanner.classList.toggle('is-correct', isCorrect);
-  dom.resultBanner.classList.toggle('is-wrong', !isCorrect);
-  dom.resultTitle.textContent = isCorrect ? '正解！' : '不正解...';
-  dom.resultSubtitle.textContent = isCorrect
-    ? `現在 ${stats.currentStreak} 連続正解中です`
-    : 'もう1回チャレンジしてみましょう';
+  if (isCorrect) {
+    state.session.correctCount += 1;
+  } else if (state.settings.playMode === 'endless') {
+    state.session.lives = Math.max(0, state.session.lives - 1);
+  }
 
-  dom.unlockNotice.hidden = !newlyUnlocked;
-  dom.resultQuestion.textContent = state.currentDigits;
-  dom.resultExpectedRow.hidden = state.settings.orderMode === 'forward';
-  dom.resultExpected.textContent = expected;
-  dom.resultUserAnswer.textContent = state.userInput;
+  updateSessionStatusElements(dom.roundSessionStatus, dom.roundLivesStatus);
+  dom.roundResultBanner.classList.toggle('is-correct', isCorrect);
+  dom.roundResultBanner.classList.toggle('is-wrong', !isCorrect);
+  dom.roundResultTitle.textContent = isCorrect ? '正解！' : '不正解...';
 
-  showView('result');
+  const finished = isSessionFinished();
+  if (state.settings.playMode === 'endless') {
+    dom.roundResultSubtitle.textContent = finished
+      ? 'ライフが 0 になりました'
+      : `現在の正解数: ${state.session.correctCount} 問`;
+  } else {
+    dom.roundResultSubtitle.textContent = `現在の正解数: ${state.session.correctCount} / ${state.session.questionNumber} 問`;
+  }
+
+  dom.roundQuestion.textContent = state.currentDigits;
+  dom.roundExpectedRow.hidden = state.settings.orderMode === 'forward';
+  dom.roundExpected.textContent = expected;
+  dom.roundUserAnswer.textContent = state.userInput;
+  dom.btnNextRound.textContent = finished ? '最終結果を見る' : '次の問題へ';
+
+  showView('roundResult');
+}
+
+function finishSession() {
+  dom.unlockNotice.hidden = true;
+  dom.newBestNotice.hidden = true;
+
+  if (state.settings.playMode === 'endless') {
+    const score = state.session.correctCount;
+    const totalAnswered = state.session.questionNumber;
+    const { stats, isNewBest } = recordEndlessSession(score);
+
+    dom.sessionResultTitle.textContent = 'エンドレス終了';
+    dom.sessionResultSubtitle.textContent = `${totalAnswered} 問中 ${score} 問正解しました`;
+    dom.newBestNotice.hidden = !isNewBest;
+
+    dom.sessionStat1Label.textContent = '今回の正解数';
+    dom.sessionStat1Value.textContent = `${score} 問`;
+    dom.sessionStat2Label.textContent = '自己ベスト';
+    dom.sessionStat2Value.textContent = `${stats.endlessBestScore} 問`;
+    dom.sessionStat3Label.textContent = 'エンドレス挑戦回数';
+    dom.sessionStat3Value.textContent = `${stats.endlessPlays} 回`;
+  } else {
+    const total = state.session.totalQuestions;
+    const correct = state.session.correctCount;
+    const accuracy = Math.round((correct / total) * 100);
+    const { stats, newlyUnlocked } = recordNormalSession(correct, total);
+
+    dom.sessionResultTitle.textContent = 'ノーマルモード完了！';
+    dom.sessionResultSubtitle.textContent = `${total} 問のトレーニングお疲れさまでした`;
+    dom.unlockNotice.hidden = !newlyUnlocked;
+
+    dom.sessionStat1Label.textContent = '今回の正解数';
+    dom.sessionStat1Value.textContent = `${correct} / ${total} 問`;
+    dom.sessionStat2Label.textContent = '今回の正答率';
+    dom.sessionStat2Value.textContent = `${accuracy}%`;
+    dom.sessionStat3Label.textContent = 'ノーマル累計プレイ';
+    dom.sessionStat3Value.textContent = `${stats.normalPlays} 回`;
+  }
+
+  showView('sessionResult');
+}
+
+function abortToSettings() {
+  clearTimers();
+  renderSettingsState();
+  showView('settings');
 }
 
 function bindEvents() {
   dom.settingsForm.addEventListener('change', (event) => {
-    if (event.target.name === 'lengthMode') {
+    if (event.target.name === 'playMode') {
+      updatePlayModeControls();
+    } else if (event.target.name === 'lengthMode') {
       updateLengthModeControls();
     } else if (event.target === dom.customMinSelect) {
       syncCustomRange('min');
@@ -363,14 +501,11 @@ function bindEvents() {
   dom.settingsForm.addEventListener('submit', (event) => {
     event.preventDefault();
     readSettingsFromForm();
-    startRound();
+    startSession();
   });
 
-  dom.btnCancelMemorize.addEventListener('click', () => {
-    clearTimers();
-    renderSettingsState();
-    showView('settings');
-  });
+  dom.btnCancelMemorize.addEventListener('click', abortToSettings);
+  dom.btnAbortSession.addEventListener('click', abortToSettings);
 
   dom.numpad.addEventListener('click', (event) => {
     const button = event.target.closest('button');
@@ -389,16 +524,26 @@ function bindEvents() {
 
   dom.btnSubmitAnswer.addEventListener('click', submitAnswer);
 
-  dom.btnRetry.addEventListener('click', () => {
-    startRound();
+  dom.btnNextRound.addEventListener('click', () => {
+    if (isSessionFinished()) {
+      finishSession();
+    } else {
+      startNextRound();
+    }
   });
 
-  dom.btnBackSettings.addEventListener('click', () => {
-    renderSettingsState();
-    showView('settings');
+  dom.btnRetry.addEventListener('click', () => {
+    startSession();
   });
+
+  dom.btnBackSettings.addEventListener('click', abortToSettings);
 
   document.addEventListener('keydown', (event) => {
+    if (state.phase === 'roundResult' && event.key === 'Enter') {
+      event.preventDefault();
+      dom.btnNextRound.click();
+      return;
+    }
     if (state.phase !== 'answer') {
       return;
     }

@@ -6,6 +6,21 @@ export const MIN_DIGITS = 3;
 export const MAX_DIGITS = 12;
 export const SEQUENTIAL_STEP_MS = 850;
 export const SEQUENTIAL_GAP_MS = 150;
+export const ENDLESS_INITIAL_LIVES = 3;
+export const NORMAL_QUESTION_COUNTS = [5, 10, 15];
+export const DEFAULT_NORMAL_QUESTION_COUNT = 5;
+
+/**
+ * ノーマルモードの問題数を正規化する
+ * @param {unknown} value
+ * @returns {number}
+ */
+export function resolveNormalQuestionCount(value) {
+  const parsed = Number(value);
+  return NORMAL_QUESTION_COUNTS.includes(parsed)
+    ? parsed
+    : DEFAULT_NORMAL_QUESTION_COUNT;
+}
 
 const RANDOM_RANGES = {
   random_beginner: [3, 5],

@@ -167,6 +167,10 @@ body {
   grid-template-columns: repeat(2, 1fr);
 }
 
+.option-grid-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
 .option-grid-5 {
   grid-template-columns: repeat(5, 1fr);
 }
@@ -251,7 +255,8 @@ body {
   gap: 2px;
 }
 
-.unlock-note {
+.unlock-note,
+.option-sub {
   font-size: 0.72rem;
   font-weight: 500;
   color: var(--text-muted);
@@ -312,6 +317,37 @@ body {
 
 .btn-ghost:hover:not(:disabled) {
   color: var(--text-color);
+}
+
+/* セッション進捗・ライフバー */
+.session-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.session-pill {
+  display: inline-block;
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-color);
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+}
+
+.lives-pill {
+  display: inline-block;
+  padding: 4px 10px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--danger-color);
+  background-color: var(--danger-soft);
+  border-radius: 999px;
+  letter-spacing: 0.08em;
 }
 
 /* 記憶・回答共通ヘッダ */
@@ -498,6 +534,18 @@ body {
 .result-banner.is-wrong {
   background-color: var(--danger-soft);
   color: var(--danger-color);
+}
+
+.result-banner.is-summary {
+  background-color: var(--accent-soft);
+  color: var(--accent-color);
+}
+
+.round-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
 }
 
 .result-title {

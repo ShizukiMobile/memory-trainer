@@ -2,16 +2,21 @@
  * 成績・アンロック状態の永続化（localStorage）
  */
 
-const STORAGE_KEY = 'memory_trainer_number_stats_v1';
-export const UNLOCK_SEQUENTIAL_PLAYS = 5;
+const STORAGE_KEY = 'memory_trainer_number_stats_v2';
+export const UNLOCK_SEQUENTIAL_NORMAL_PLAYS = 5;
 
 const DEFAULT_STATS = {
-  totalPlays: 0,
-  correctCount: 0,
-  currentStreak: 0,
-  bestStreak: 0,
+  normalPlays: 0,
+  normalQuestions: 0,
+  normalCorrect: 0,
+  endlessPlays: 0,
+  endlessBestScore: 0,
   sequentialUnlocked: false,
 };
+
+function toNonNegativeInt(value) {
+  return Number.isInteger(value) && value >= 0 ? value : 0;
+}
 
 /**
  * 保存された成績を読み込む
@@ -24,17 +29,20 @@ export function loadStats() {
       return { ...DEFAULT_STATS };
     }
     const parsed = JSON.parse(raw);
-    const totalPlays = Number.isInteger(parsed.totalPlays) && parsed.totalPlays >= 0 ? parsed.totalPlays : 0;
-    const correctCount = Number.isInteger(parsed.correctCount) && parsed.correctCount >= 0 ? parsed.correctCount : 0;
-    const currentStreak = Number.isInteger(parsed.currentStreak) && parsed.currentStreak >= 0 ? parsed.currentStreak : 0;
-    const bestStreak = Number.isInteger(parsed.bestStreak) && parsed.bestStreak >= 0 ? parsed.bestStreak : 0;
-    const sequentialUnlocked = Boolean(parsed.sequentialUnlocked) || totalPlays >= UNLOCK_SEQUENTIAL_PLAYS;
+    const normalPlays = toNonNegativeInt(parsed.normalPlays);
+    const normalQuestions = toNonNegativeInt(parsed.normalQuestions);
+    const normalCorrect = toNonNegativeInt(parsed.normalCorrect);
+    const endlessPlays = toNonNegativeInt(parsed.endlessPlays);
+    const endlessBestScore = toNonNegativeInt(parsed.endlessBestScore);
+    const sequentialUnlocked =
+      Boolean(parsed.sequentialUnlocked) || normalPlays >= UNLOCK_SEQUENTIAL_NORMAL_PLAYS;
 
     return {
-      totalPlays,
-      correctCount,
-      currentStreak,
-      bestStreak,
+      normalPlays,
+      normalQuestions,
+      normalCorrect,
+      endlessPlays,
+      endlessBestScore,
       sequentialUnlocked,
     };
   } catch {
@@ -55,27 +63,48 @@ function saveStats(stats) {
 }
 
 /**
- * 1プレイ分の結果を記録し、更新後の成績と新規アンロック有無を返す
- * @param {boolean} isCorrect
+ * ノーマルモード1セッション分の結果を記録する
+ * @param {number} correctCount
+ * @param {number} totalQuestions
  * @returns {{ stats: typeof DEFAULT_STATS, newlyUnlocked: boolean }}
  */
-export function recordGameResult(isCorrect) {
+export function recordNormalSession(correctCount, totalQuestions) {
   const prev = loadStats();
-  const totalPlays = prev.totalPlays + 1;
-  const correctCount = prev.correctCount + (isCorrect ? 1 : 0);
-  const currentStreak = isCorrect ? prev.currentStreak + 1 : 0;
-  const bestStreak = Math.max(prev.bestStreak, currentStreak);
-  const sequentialUnlocked = prev.sequentialUnlocked || totalPlays >= UNLOCK_SEQUENTIAL_PLAYS;
+  const normalPlays = prev.normalPlays + 1;
+  const normalQuestions = prev.normalQuestions + Math.max(0, totalQuestions);
+  const normalCorrect = prev.normalCorrect + Math.max(0, correctCount);
+  const sequentialUnlocked =
+    prev.sequentialUnlocked || normalPlays >= UNLOCK_SEQUENTIAL_NORMAL_PLAYS;
   const newlyUnlocked = !prev.sequentialUnlocked && sequentialUnlocked;
 
   const next = {
-    totalPlays,
-    correctCount,
-    currentStreak,
-    bestStreak,
+    ...prev,
+    normalPlays,
+    normalQuestions,
+    normalCorrect,
     sequentialUnlocked,
   };
 
   saveStats(next);
   return { stats: next, newlyUnlocked };
+}
+
+/**
+ * エンドレスモード1セッション分の結果を記録する
+ * @param {number} score 正解数
+ * @returns {{ stats: typeof DEFAULT_STATS, isNewBest: boolean }}
+ */
+export function recordEndlessSession(score) {
+  const prev = loadStats();
+  const safeScore = Math.max(0, score);
+  const isNewBest = safeScore > prev.endlessBestScore;
+
+  const next = {
+    ...prev,
+    endlessPlays: prev.endlessPlays + 1,
+    endlessBestScore: Math.max(prev.endlessBestScore, safeScore),
+  };
+
+  saveStats(next);
+  return { stats: next, isNewBest };
 }

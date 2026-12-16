@@ -24,24 +24,62 @@
 
       <div class="stats-bar" aria-label="これまでの成績">
         <div class="stat-item">
-          <span class="stat-label">プレイ回数</span>
-          <strong id="stat-plays" class="stat-value">0</strong>
+          <span class="stat-label">ノーマル回数</span>
+          <strong id="stat-normal-plays" class="stat-value">0</strong>
         </div>
         <div class="stat-item">
-          <span class="stat-label">正答率</span>
-          <strong id="stat-accuracy" class="stat-value">-</strong>
+          <span class="stat-label">ノーマル正答率</span>
+          <strong id="stat-normal-accuracy" class="stat-value">-</strong>
         </div>
         <div class="stat-item">
-          <span class="stat-label">連続正解</span>
-          <strong id="stat-streak" class="stat-value">0</strong>
+          <span class="stat-label">エンドレス回数</span>
+          <strong id="stat-endless-plays" class="stat-value">0</strong>
         </div>
         <div class="stat-item">
-          <span class="stat-label">最高連続</span>
-          <strong id="stat-best-streak" class="stat-value">0</strong>
+          <span class="stat-label">エンドレス最高</span>
+          <strong id="stat-endless-best" class="stat-value">0問</strong>
         </div>
       </div>
 
       <form id="settings-form" class="settings-form">
+        <fieldset class="setting-group">
+          <legend>プレイモード</legend>
+          <div class="option-grid option-grid-2" role="radiogroup" aria-label="プレイモード">
+            <label class="option-card">
+              <input type="radio" name="playMode" value="normal" checked>
+              <span class="option-with-sub">
+                <span>ノーマルモード</span>
+                <small class="option-sub">規定の問題数に挑戦</small>
+              </span>
+            </label>
+            <label class="option-card">
+              <input type="radio" name="playMode" value="endless">
+              <span class="option-with-sub">
+                <span>エンドレスモード</span>
+                <small class="option-sub">ライフ3・無制限</small>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset id="normal-count-group" class="setting-group">
+          <legend>規定問題数（ノーマルモード）</legend>
+          <div class="option-grid option-grid-3" role="radiogroup" aria-label="規定問題数">
+            <label class="option-card">
+              <input type="radio" name="questionCount" value="5" checked>
+              <span>5問</span>
+            </label>
+            <label class="option-card">
+              <input type="radio" name="questionCount" value="10">
+              <span>10問</span>
+            </label>
+            <label class="option-card">
+              <input type="radio" name="questionCount" value="15">
+              <span>15問</span>
+            </label>
+          </div>
+        </fieldset>
+
         <fieldset class="setting-group">
           <legend>進行方式</legend>
           <div class="option-grid option-grid-2" role="radiogroup" aria-label="進行方式">
@@ -180,7 +218,7 @@
               <input id="display-mode-sequential" type="radio" name="displayMode" value="sequential" disabled>
               <span class="option-with-sub">
                 <span>順次表示</span>
-                <small id="sequential-unlock-note" class="unlock-note">あと5回プレイで解放</small>
+                <small id="sequential-unlock-note" class="unlock-note">ノーマルあと5回で解放</small>
               </span>
             </label>
           </div>
@@ -192,6 +230,11 @@
 
     <!-- 記憶フェーズ -->
     <section id="view-memorize" class="card view-section" hidden aria-live="polite">
+      <div class="session-status-bar">
+        <span id="memorize-session-status" class="session-pill">第 1 / 5 問</span>
+        <span id="memorize-lives-status" class="lives-pill" hidden></span>
+      </div>
+
       <div class="phase-header">
         <span id="memorize-meta" class="phase-meta">4桁・順唱・一括表示</span>
         <span class="phase-hint">数字を覚えてください</span>
@@ -212,6 +255,11 @@
 
     <!-- 回答フェーズ -->
     <section id="view-answer" class="card view-section" hidden>
+      <div class="session-status-bar">
+        <span id="answer-session-status" class="session-pill">第 1 / 5 問</span>
+        <span id="answer-lives-status" class="lives-pill" hidden></span>
+      </div>
+
       <div class="phase-header">
         <span id="answer-meta" class="phase-meta">4桁</span>
         <p id="answer-instruction" class="answer-instruction">表示された通りに入力してください</p>
@@ -242,29 +290,66 @@
       </div>
     </section>
 
-    <!-- 結果フェーズ -->
-    <section id="view-result" class="card view-section" hidden aria-live="polite">
-      <div id="result-banner" class="result-banner">
-        <h2 id="result-title" class="result-title">正解！</h2>
-        <p id="result-subtitle" class="result-subtitle"></p>
+    <!-- 1問ごとの結果フェーズ -->
+    <section id="view-round-result" class="card view-section" hidden aria-live="polite">
+      <div class="session-status-bar">
+        <span id="round-session-status" class="session-pill">第 1 / 5 問</span>
+        <span id="round-lives-status" class="lives-pill" hidden></span>
+      </div>
+
+      <div id="round-result-banner" class="result-banner">
+        <h2 id="round-result-title" class="result-title">正解！</h2>
+        <p id="round-result-subtitle" class="result-subtitle"></p>
+      </div>
+
+      <dl class="comparison-list">
+        <div class="comparison-row">
+          <dt>出題された数字</dt>
+          <dd id="round-question" class="mono-digits">-</dd>
+        </div>
+        <div id="round-expected-row" class="comparison-row">
+          <dt>正解の入力</dt>
+          <dd id="round-expected" class="mono-digits">-</dd>
+        </div>
+        <div class="comparison-row">
+          <dt>あなたの回答</dt>
+          <dd id="round-user-answer" class="mono-digits">-</dd>
+        </div>
+      </dl>
+
+      <div class="round-actions">
+        <button id="btn-next-round" type="button" class="btn btn-primary btn-lg btn-block">次の問題へ</button>
+        <button id="btn-abort-session" type="button" class="btn btn-ghost">中断して設定へ戻る</button>
+      </div>
+    </section>
+
+    <!-- セッション終了（最終結果）フェーズ -->
+    <section id="view-session-result" class="card view-section" hidden aria-live="polite">
+      <div id="session-result-banner" class="result-banner is-summary">
+        <h2 id="session-result-title" class="result-title">トレーニング完了！</h2>
+        <p id="session-result-subtitle" class="result-subtitle"></p>
       </div>
 
       <div id="unlock-notice" class="unlock-notice" hidden>
         <strong>新モード解放！</strong> 「順次表示」が選べるようになりました。
       </div>
 
+      <div id="new-best-notice" class="unlock-notice" hidden>
+        <strong>自己ベスト更新！</strong> エンドレスモードの最高記録を更新しました。
+      </div>
+
       <dl class="comparison-list">
         <div class="comparison-row">
-          <dt>出題された数字</dt>
-          <dd id="result-question" class="mono-digits">-</dd>
-        </div>
-        <div id="result-expected-row" class="comparison-row">
-          <dt>正解の入力</dt>
-          <dd id="result-expected" class="mono-digits">-</dd>
+          <dt id="session-stat1-label">正解数</dt>
+          <dd id="session-stat1-value">-</dd>
         </div>
         <div class="comparison-row">
-          <dt>あなたの回答</dt>
-          <dd id="result-user-answer" class="mono-digits">-</dd>
+          <dt id="session-stat2-label">正答率</dt>
+          <dd id="session-stat2-value">-</dd>
+        </div>
+        <div class="comparison-row">
+          <dt id="session-stat3-label">累計記録</dt>
+          <dd id="session-stat3-value">-</dd>
         </div>
       </dl>
 
