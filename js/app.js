@@ -21,6 +21,8 @@ const state = {
   settings: {
     lengthMode: 'fixed',
     fixedDigits: 4,
+    customMin: 3,
+    customMax: 12,
     orderMode: 'forward',
     displayMode: 'batch',
   },
@@ -47,6 +49,9 @@ function cacheDom() {
 
   dom.settingsForm = document.getElementById('settings-form');
   dom.digitCountGroup = document.getElementById('digit-count-group');
+  dom.customRangeGroup = document.getElementById('custom-range-group');
+  dom.customMinSelect = document.getElementById('custom-min-digits');
+  dom.customMaxSelect = document.getElementById('custom-max-digits');
   dom.sequentialInput = document.getElementById('display-mode-sequential');
   dom.sequentialUnlockNote = document.getElementById('sequential-unlock-note');
 
@@ -124,23 +129,41 @@ function renderSettingsState() {
     }
   }
 
-  updateDigitGroupState();
+  updateLengthModeControls();
 }
 
-function updateDigitGroupState() {
+function updateLengthModeControls() {
   const selectedMode = dom.settingsForm.querySelector('input[name="lengthMode"]:checked')?.value;
-  const isRandom = selectedMode === 'random';
-  dom.digitCountGroup.classList.toggle('is-disabled', isRandom);
+  const isFixed = selectedMode === 'fixed';
+  const isCustom = selectedMode === 'random_custom';
+
+  dom.digitCountGroup.hidden = !isFixed;
   for (const input of dom.digitCountGroup.querySelectorAll('input')) {
-    input.disabled = isRandom;
+    input.disabled = !isFixed;
+  }
+
+  dom.customRangeGroup.hidden = !isCustom;
+  dom.customMinSelect.disabled = !isCustom;
+  dom.customMaxSelect.disabled = !isCustom;
+}
+
+function syncCustomRange(changedField) {
+  const minVal = Number(dom.customMinSelect.value);
+  const maxVal = Number(dom.customMaxSelect.value);
+  if (changedField === 'min' && minVal > maxVal) {
+    dom.customMaxSelect.value = String(minVal);
+  } else if (changedField === 'max' && maxVal < minVal) {
+    dom.customMinSelect.value = String(maxVal);
   }
 }
 
 function readSettingsFromForm() {
   const formData = new FormData(dom.settingsForm);
   const stats = loadStats();
-  const lengthMode = formData.get('lengthMode') === 'random' ? 'random' : 'fixed';
+  const lengthMode = String(formData.get('lengthMode') || 'fixed');
   const fixedDigits = Number(formData.get('fixedDigits') || 4);
+  const customMin = Number(dom.customMinSelect.value || 3);
+  const customMax = Number(dom.customMaxSelect.value || 12);
   const orderMode = formData.get('orderMode') === 'backward' ? 'backward' : 'forward';
   let displayMode = formData.get('displayMode') === 'sequential' ? 'sequential' : 'batch';
 
@@ -151,6 +174,8 @@ function readSettingsFromForm() {
   state.settings = {
     lengthMode,
     fixedDigits,
+    customMin,
+    customMax,
     orderMode,
     displayMode,
   };
@@ -158,7 +183,7 @@ function readSettingsFromForm() {
 
 function startRound() {
   clearTimers();
-  const digitCount = resolveDigitCount(state.settings.lengthMode, state.settings.fixedDigits);
+  const digitCount = resolveDigitCount(state.settings.lengthMode, state.settings);
   state.currentDigits = generateDigits(digitCount);
   state.userInput = '';
 
@@ -327,7 +352,11 @@ function submitAnswer() {
 function bindEvents() {
   dom.settingsForm.addEventListener('change', (event) => {
     if (event.target.name === 'lengthMode') {
-      updateDigitGroupState();
+      updateLengthModeControls();
+    } else if (event.target === dom.customMinSelect) {
+      syncCustomRange('min');
+    } else if (event.target === dom.customMaxSelect) {
+      syncCustomRange('max');
     }
   });
 

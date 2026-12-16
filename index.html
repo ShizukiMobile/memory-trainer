@@ -50,15 +50,31 @@
               <span>桁数指定</span>
             </label>
             <label class="option-card">
-              <input type="radio" name="lengthMode" value="random">
-              <span>桁数ランダム（3〜6桁）</span>
+              <input type="radio" name="lengthMode" value="random_beginner">
+              <span>ランダム初級（3〜5桁）</span>
+            </label>
+            <label class="option-card">
+              <input type="radio" name="lengthMode" value="random_intermediate">
+              <span>ランダム中級（6〜8桁）</span>
+            </label>
+            <label class="option-card">
+              <input type="radio" name="lengthMode" value="random_advanced">
+              <span>ランダム上級（9〜12桁）</span>
+            </label>
+            <label class="option-card">
+              <input type="radio" name="lengthMode" value="random_all">
+              <span>まるごとランダム（3〜12桁）</span>
+            </label>
+            <label class="option-card">
+              <input type="radio" name="lengthMode" value="random_custom">
+              <span>こだわりランダム（範囲指定）</span>
             </label>
           </div>
         </fieldset>
 
         <fieldset id="digit-count-group" class="setting-group">
-          <legend>桁数</legend>
-          <div class="option-grid option-grid-4" role="radiogroup" aria-label="桁数">
+          <legend>桁数（3〜12桁）</legend>
+          <div class="option-grid option-grid-5" role="radiogroup" aria-label="桁数">
             <label class="option-card">
               <input type="radio" name="fixedDigits" value="3">
               <span>3桁</span>
@@ -74,6 +90,67 @@
             <label class="option-card">
               <input type="radio" name="fixedDigits" value="6">
               <span>6桁</span>
+            </label>
+            <label class="option-card">
+              <input type="radio" name="fixedDigits" value="7">
+              <span>7桁</span>
+            </label>
+            <label class="option-card">
+              <input type="radio" name="fixedDigits" value="8">
+              <span>8桁</span>
+            </label>
+            <label class="option-card">
+              <input type="radio" name="fixedDigits" value="9">
+              <span>9桁</span>
+            </label>
+            <label class="option-card">
+              <input type="radio" name="fixedDigits" value="10">
+              <span>10桁</span>
+            </label>
+            <label class="option-card">
+              <input type="radio" name="fixedDigits" value="11">
+              <span>11桁</span>
+            </label>
+            <label class="option-card">
+              <input type="radio" name="fixedDigits" value="12">
+              <span>12桁</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset id="custom-range-group" class="setting-group" hidden>
+          <legend>こだわりランダムの桁数範囲</legend>
+          <div class="custom-range-row">
+            <label class="range-field">
+              <span>最小</span>
+              <select id="custom-min-digits" name="customMin" class="range-select">
+                <option value="3" selected>3桁</option>
+                <option value="4">4桁</option>
+                <option value="5">5桁</option>
+                <option value="6">6桁</option>
+                <option value="7">7桁</option>
+                <option value="8">8桁</option>
+                <option value="9">9桁</option>
+                <option value="10">10桁</option>
+                <option value="11">11桁</option>
+                <option value="12">12桁</option>
+              </select>
+            </label>
+            <span class="range-separator" aria-hidden="true">〜</span>
+            <label class="range-field">
+              <span>最大</span>
+              <select id="custom-max-digits" name="customMax" class="range-select">
+                <option value="3">3桁</option>
+                <option value="4">4桁</option>
+                <option value="5">5桁</option>
+                <option value="6">6桁</option>
+                <option value="7">7桁</option>
+                <option value="8">8桁</option>
+                <option value="9">9桁</option>
+                <option value="10">10桁</option>
+                <option value="11">11桁</option>
+                <option value="12" selected>12桁</option>
+              </select>
             </label>
           </div>
         </fieldset>

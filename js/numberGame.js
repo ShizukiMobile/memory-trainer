@@ -3,25 +3,66 @@
  */
 
 export const MIN_DIGITS = 3;
-export const MAX_DIGITS = 6;
+export const MAX_DIGITS = 12;
 export const SEQUENTIAL_STEP_MS = 850;
 export const SEQUENTIAL_GAP_MS = 150;
 
+const RANDOM_RANGES = {
+  random_beginner: [3, 5],
+  random_intermediate: [6, 8],
+  random_advanced: [9, 12],
+  random_all: [MIN_DIGITS, MAX_DIGITS],
+};
+
 /**
- * 進行方式に応じた出題桁数を決定する
- * @param {'fixed' | 'random'} lengthMode
- * @param {number} fixedDigits
+ * 桁数を MIN_DIGITS〜MAX_DIGITS の範囲に丸める
+ * @param {unknown} value
+ * @param {number} fallback
  * @returns {number}
  */
-export function resolveDigitCount(lengthMode, fixedDigits) {
-  if (lengthMode === 'random') {
-    return Math.floor(Math.random() * (MAX_DIGITS - MIN_DIGITS + 1)) + MIN_DIGITS;
-  }
-  const parsed = Number(fixedDigits);
+export function clampDigits(value, fallback = MIN_DIGITS) {
+  const parsed = Number(value);
   if (!Number.isInteger(parsed)) {
-    return MIN_DIGITS;
+    return fallback;
   }
   return Math.min(MAX_DIGITS, Math.max(MIN_DIGITS, parsed));
+}
+
+/**
+ * 進行方式に応じた出題桁数の範囲 [min, max] を返す
+ * @param {string} lengthMode
+ * @param {{ fixedDigits?: number, customMin?: number, customMax?: number }} [options]
+ * @returns {[number, number]}
+ */
+export function getDigitRange(lengthMode, options = {}) {
+  if (lengthMode in RANDOM_RANGES) {
+    return RANDOM_RANGES[lengthMode];
+  }
+  if (lengthMode === 'random_custom') {
+    const min = clampDigits(options.customMin, MIN_DIGITS);
+    const max = clampDigits(options.customMax, MAX_DIGITS);
+    return min <= max ? [min, max] : [max, min];
+  }
+  const fixed = clampDigits(options.fixedDigits, 4);
+  return [fixed, fixed];
+}
+
+/**
+ * 進行方式に応じた出題桁数を決定する
+ * @param {string} lengthMode
+ * @param {number | { fixedDigits?: number, customMin?: number, customMax?: number }} [optionsOrFixed]
+ * @returns {number}
+ */
+export function resolveDigitCount(lengthMode, optionsOrFixed = {}) {
+  const options =
+    typeof optionsOrFixed === 'number'
+      ? { fixedDigits: optionsOrFixed }
+      : optionsOrFixed;
+  const [min, max] = getDigitRange(lengthMode, options);
+  if (min === max) {
+    return min;
+  }
+  return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
 /**

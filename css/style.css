@@ -167,8 +167,45 @@ body {
   grid-template-columns: repeat(2, 1fr);
 }
 
-.option-grid-4 {
-  grid-template-columns: repeat(4, 1fr);
+.option-grid-5 {
+  grid-template-columns: repeat(5, 1fr);
+}
+
+.custom-range-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.range-field {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-subtle);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.range-select {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background-color: var(--surface-color);
+  color: var(--text-color);
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.range-separator {
+  font-weight: 700;
+  color: var(--text-muted);
 }
 
 .option-card {
@@ -320,12 +357,15 @@ body {
 }
 
 .memorize-display {
+  padding: 0 12px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: clamp(2.4rem, 8vw, 3.6rem);
+  font-size: clamp(1.5rem, 6.2vw, 3.1rem);
   font-weight: 800;
-  letter-spacing: 0.22em;
-  text-indent: 0.22em;
+  letter-spacing: 0.14em;
+  text-indent: 0.14em;
   color: var(--text-color);
+  text-align: center;
+  word-break: break-all;
 }
 
 .memorize-display.is-flash {
@@ -374,15 +414,16 @@ body {
   align-items: center;
   justify-content: center;
   min-height: 64px;
-  padding: 10px 16px;
+  padding: 10px 14px;
   background-color: var(--surface-subtle);
   border: 2px solid var(--border-color);
   border-radius: var(--radius-sm);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 2rem;
+  font-size: clamp(1.3rem, 5.5vw, 2rem);
   font-weight: 800;
-  letter-spacing: 0.25em;
-  text-indent: 0.25em;
+  letter-spacing: 0.16em;
+  text-indent: 0.16em;
+  word-break: break-all;
 }
 
 .answer-display.is-empty {
@@ -507,8 +548,10 @@ body {
 
 .comparison-row dd {
   margin: 0;
-  font-size: 1.2rem;
+  font-size: clamp(1rem, 4vw, 1.2rem);
   font-weight: 700;
+  text-align: right;
+  word-break: break-all;
 }
 
 .mono-digits {
@@ -538,8 +581,17 @@ body {
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .option-grid-4 {
+  .option-grid-5 {
     grid-template-columns: repeat(2, 1fr);
+  }
+
+  .custom-range-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .range-separator {
+    text-align: center;
   }
 
   .result-actions {
