@@ -3,18 +3,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>短期記憶トレーナー | 数字覚え</title>
+  <title>短期記憶トレーナー</title>
   <link rel="stylesheet" href="./css/style.css">
 </head>
 <body>
   <header class="app-header">
     <div class="container header-inner">
       <h1 class="app-title">短期記憶トレーナー</h1>
-      <span class="mode-badge">数字覚え</span>
+      <nav class="mode-tabs" role="tablist" aria-label="トレーニングモード">
+        <button type="button" class="mode-tab is-active" data-mode="number" role="tab" aria-selected="true">数字覚え</button>
+        <button type="button" class="mode-tab" data-mode="flower" role="tab" aria-selected="false">色覚え</button>
+      </nav>
     </div>
   </header>
 
   <main id="app" class="container app-main">
+    <div id="number-mode-root">
     <!-- 設定画面 -->
     <section id="view-settings" class="card view-section" aria-labelledby="settings-heading">
       <div class="section-header">
@@ -358,6 +362,267 @@
         <button id="btn-back-settings" type="button" class="btn btn-secondary btn-lg">設定に戻る</button>
       </div>
     </section>
+    </div>
+
+    <!-- 色覚え（花覚え）モード -->
+    <div id="flower-mode-root" hidden>
+      <!-- 色覚え：設定画面 -->
+      <section id="flower-view-settings" class="card view-section" aria-labelledby="flower-settings-heading">
+        <div class="section-header">
+          <h2 id="flower-settings-heading">色覚えトレーニング（花覚え）</h2>
+          <p class="section-desc">草原に咲く花の色と順番を覚えて回答してください。</p>
+        </div>
+
+        <div class="stats-bar" aria-label="色覚えのこれまでの成績">
+          <div class="stat-item">
+            <span class="stat-label">ノーマル回数</span>
+            <strong id="flower-stat-normal-plays" class="stat-value">0</strong>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">ノーマル正答率</span>
+            <strong id="flower-stat-normal-accuracy" class="stat-value">-</strong>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">エンドレス回数</span>
+            <strong id="flower-stat-endless-plays" class="stat-value">0</strong>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">エンドレス最高</span>
+            <strong id="flower-stat-endless-best" class="stat-value">0問</strong>
+          </div>
+        </div>
+
+        <form id="flower-settings-form" class="settings-form">
+          <fieldset class="setting-group">
+            <legend>出題スタイル</legend>
+            <div class="option-grid option-grid-2" role="radiogroup" aria-label="出題スタイル">
+              <label class="option-card">
+                <input type="radio" name="flowerStyle" value="single" checked>
+                <span class="option-with-sub">
+                  <span>1つずつモード</span>
+                  <small class="option-sub">中央に1本ずつ表示</small>
+                </span>
+              </label>
+              <label class="option-card">
+                <input type="radio" name="flowerStyle" value="sequence">
+                <span class="option-with-sub">
+                  <span>連続モード</span>
+                  <small class="option-sub">複数開花・全2問</small>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset id="flower-play-mode-group" class="setting-group">
+            <legend>プレイモード（1つずつモード）</legend>
+            <div class="option-grid option-grid-2" role="radiogroup" aria-label="花覚えプレイモード">
+              <label class="option-card">
+                <input type="radio" name="flowerPlayMode" value="normal" checked>
+                <span>ノーマルモード</span>
+              </label>
+              <label class="option-card">
+                <input type="radio" name="flowerPlayMode" value="endless">
+                <span>エンドレスモード（ライフ3）</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset id="flower-normal-count-group" class="setting-group">
+            <legend>規定問題数（ノーマルモード）</legend>
+            <div class="option-grid option-grid-3" role="radiogroup" aria-label="花覚え規定問題数">
+              <label class="option-card">
+                <input type="radio" name="flowerQuestionCount" value="5" checked>
+                <span>5問</span>
+              </label>
+              <label class="option-card">
+                <input type="radio" name="flowerQuestionCount" value="10">
+                <span>10問</span>
+              </label>
+              <label class="option-card">
+                <input type="radio" name="flowerQuestionCount" value="15">
+                <span>15問</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset class="setting-group">
+            <legend>重複設定</legend>
+            <div class="option-grid option-grid-3" role="radiogroup" aria-label="重複設定">
+              <label class="option-card">
+                <input type="radio" name="flowerDuplicate" value="no_repeat">
+                <span class="option-with-sub">
+                  <span>重複なし</span>
+                  <small class="option-sub">最大5本まで</small>
+                </span>
+              </label>
+              <label class="option-card">
+                <input type="radio" name="flowerDuplicate" value="repeat_after_cycle" checked>
+                <span class="option-with-sub">
+                  <span>1巡後に重複</span>
+                  <small class="option-sub">6本目〜2巡目</small>
+                </span>
+              </label>
+              <label class="option-card">
+                <input type="radio" name="flowerDuplicate" value="random">
+                <span class="option-with-sub">
+                  <span>完全ランダム</span>
+                  <small class="option-sub">連続重複あり</small>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset class="setting-group">
+            <legend>花の本数（3〜10本）</legend>
+            <div id="flower-count-grid" class="option-grid option-grid-4" role="radiogroup" aria-label="花の本数">
+              <label class="option-card">
+                <input type="radio" name="flowerCount" value="3">
+                <span>3本</span>
+              </label>
+              <label class="option-card">
+                <input type="radio" name="flowerCount" value="4" checked>
+                <span>4本</span>
+              </label>
+              <label class="option-card">
+                <input type="radio" name="flowerCount" value="5">
+                <span>5本</span>
+              </label>
+              <label class="option-card">
+                <input type="radio" name="flowerCount" value="6">
+                <span>6本</span>
+              </label>
+              <label class="option-card">
+                <input type="radio" name="flowerCount" value="7">
+                <span>7本</span>
+              </label>
+              <label class="option-card">
+                <input type="radio" name="flowerCount" value="8">
+                <span>8本</span>
+              </label>
+              <label class="option-card">
+                <input type="radio" name="flowerCount" value="9">
+                <span>9本</span>
+              </label>
+              <label class="option-card">
+                <input type="radio" name="flowerCount" value="10">
+                <span>10本</span>
+              </label>
+            </div>
+            <p id="flower-duplicate-note" class="field-note" hidden>※「重複なし」を選択中は最大5本まで選べます。</p>
+          </fieldset>
+
+          <button type="submit" class="btn btn-primary btn-lg btn-block">スタート</button>
+        </form>
+      </section>
+
+      <!-- 色覚え：プレイ画面（記憶・風演出・回答） -->
+      <section id="flower-view-play" class="card view-section" hidden aria-live="polite">
+        <div class="session-status-bar">
+          <span id="flower-session-status" class="session-pill">第 1 / 2 問</span>
+          <span id="flower-lives-status" class="lives-pill" hidden></span>
+        </div>
+
+        <div class="phase-header phase-header-compact">
+          <span id="flower-phase-meta" class="phase-meta">4本・連続モード</span>
+          <p id="flower-phase-instruction" class="phase-hint">咲く花の色と順番を覚えてください</p>
+        </div>
+
+        <div id="flower-meadow-stage" class="meadow-stage">
+          <div class="meadow-sky" aria-hidden="true">
+            <span class="meadow-cloud cloud-1"></span>
+            <span class="meadow-cloud cloud-2"></span>
+            <span class="meadow-cloud cloud-3"></span>
+          </div>
+          <div class="meadow-ground">
+            <div id="flower-slots" class="flower-slots"></div>
+          </div>
+        </div>
+
+        <div id="flower-answer-panel" class="flower-answer-panel is-locked">
+          <div class="flower-history-wrap">
+            <div id="flower-selected-history" class="flower-chip-grid" aria-live="polite" aria-label="選択済みの花"></div>
+            <div id="flower-answer-counter" class="answer-counter">0 / 4 本</div>
+          </div>
+
+          <div id="flower-color-buttons" class="flower-color-buttons" role="group" aria-label="花の色選択ボタン"></div>
+
+          <div class="flower-answer-controls">
+            <button id="btn-flower-clear" type="button" class="btn btn-secondary" disabled>クリア</button>
+            <button id="btn-flower-backspace" type="button" class="btn btn-secondary" disabled>1つ消す</button>
+            <button id="btn-flower-submit" type="button" class="btn btn-primary" disabled>回答する</button>
+          </div>
+        </div>
+
+        <div class="phase-actions">
+          <button id="btn-flower-abort" type="button" class="btn btn-ghost">中断して戻る</button>
+        </div>
+      </section>
+
+      <!-- 色覚え：1問ごとの結果（1つずつモード） -->
+      <section id="flower-view-round-result" class="card view-section" hidden aria-live="polite">
+        <div class="session-status-bar">
+          <span id="flower-round-session-status" class="session-pill">第 1 / 5 問</span>
+          <span id="flower-round-lives-status" class="lives-pill" hidden></span>
+        </div>
+
+        <div id="flower-round-banner" class="result-banner">
+          <h2 id="flower-round-title" class="result-title">正解！</h2>
+          <p id="flower-round-subtitle" class="result-subtitle"></p>
+        </div>
+
+        <div class="flower-compare-block">
+          <div class="flower-compare-row">
+            <span class="flower-compare-label">正解の順番</span>
+            <div id="flower-round-expected" class="flower-compare-chips"></div>
+          </div>
+          <div class="flower-compare-row">
+            <span class="flower-compare-label">あなたの回答</span>
+            <div id="flower-round-actual" class="flower-compare-chips"></div>
+          </div>
+        </div>
+
+        <div class="round-actions">
+          <button id="btn-flower-next-round" type="button" class="btn btn-primary btn-lg btn-block">次の問題へ</button>
+          <button id="btn-flower-round-abort" type="button" class="btn btn-ghost">中断して設定へ戻る</button>
+        </div>
+      </section>
+
+      <!-- 色覚え：最終結果画面 -->
+      <section id="flower-view-session-result" class="card view-section flower-result-card" hidden aria-live="polite">
+        <div id="flower-celebration-layer" class="celebration-layer" aria-hidden="true"></div>
+
+        <div id="flower-session-banner" class="result-banner is-summary">
+          <h2 id="flower-session-title" class="result-title">トレーニング終了！</h2>
+          <p id="flower-session-subtitle" class="result-subtitle"></p>
+        </div>
+
+        <div id="flower-new-best-notice" class="unlock-notice" hidden>
+          <strong>自己ベスト更新！</strong> エンドレスモードの最高記録を更新しました。
+        </div>
+
+        <dl id="flower-session-stats-list" class="comparison-list">
+          <div class="comparison-row">
+            <dt id="flower-stat1-label">正解数</dt>
+            <dd id="flower-stat1-value">-</dd>
+          </div>
+          <div class="comparison-row">
+            <dt id="flower-stat2-label">正答率</dt>
+            <dd id="flower-stat2-value">-</dd>
+          </div>
+          <div class="comparison-row">
+            <dt id="flower-stat3-label">累計記録</dt>
+            <dd id="flower-stat3-value">-</dd>
+          </div>
+        </dl>
+
+        <div id="flower-sequence-comparison" class="flower-sequence-comparison" hidden></div>
+
+        <div class="result-actions">
+          <button id="btn-flower-retry" type="button" class="btn btn-primary btn-lg">同じ設定でもう一度</button>
+          <button id="btn-flower-back-settings" type="button" class="btn btn-secondary btn-lg">設定に戻る</button>
+        </div>
+      </section>
+    </div>
   </main>
 
   <footer class="app-footer">
