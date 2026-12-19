@@ -373,22 +373,38 @@
           <p class="section-desc">草原に咲く花の色と順番を覚えて回答してください。</p>
         </div>
 
-        <div class="stats-bar" aria-label="色覚えのこれまでの成績">
-          <div class="stat-item">
-            <span class="stat-label">ノーマル回数</span>
-            <strong id="flower-stat-normal-plays" class="stat-value">0</strong>
+        <div class="stats-bar-stack" aria-label="色覚えのこれまでの成績">
+          <div class="stats-bar">
+            <div class="stat-item">
+              <span class="stat-label">1つずつ回数</span>
+              <strong id="flower-stat-normal-plays" class="stat-value">0</strong>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">1つずつ正答率</span>
+              <strong id="flower-stat-normal-accuracy" class="stat-value">-</strong>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">エンドレス回数</span>
+              <strong id="flower-stat-endless-plays" class="stat-value">0</strong>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">エンドレス最高</span>
+              <strong id="flower-stat-endless-best" class="stat-value">0問</strong>
+            </div>
           </div>
-          <div class="stat-item">
-            <span class="stat-label">ノーマル正答率</span>
-            <strong id="flower-stat-normal-accuracy" class="stat-value">-</strong>
-          </div>
-          <div class="stat-item">
-            <span class="stat-label">エンドレス回数</span>
-            <strong id="flower-stat-endless-plays" class="stat-value">0</strong>
-          </div>
-          <div class="stat-item">
-            <span class="stat-label">エンドレス最高</span>
-            <strong id="flower-stat-endless-best" class="stat-value">0問</strong>
+          <div class="stats-bar stats-bar-3">
+            <div class="stat-item">
+              <span class="stat-label">連続回数</span>
+              <strong id="flower-stat-sequence-plays" class="stat-value">0</strong>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">連続正答率</span>
+              <strong id="flower-stat-sequence-accuracy" class="stat-value">-</strong>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">パーフェクト</span>
+              <strong id="flower-stat-sequence-perfects" class="stat-value">0回</strong>
+            </div>
           </div>
         </div>
 
@@ -407,7 +423,7 @@
                 <input type="radio" name="flowerStyle" value="sequence">
                 <span class="option-with-sub">
                   <span>連続モード</span>
-                  <small class="option-sub">複数開花・全2問</small>
+                  <small class="option-sub">複数開花・順番覚え</small>
                 </span>
               </label>
             </div>
@@ -428,7 +444,7 @@
           </fieldset>
 
           <fieldset id="flower-normal-count-group" class="setting-group">
-            <legend>規定問題数（ノーマルモード）</legend>
+            <legend>問題数</legend>
             <div class="option-grid option-grid-3" role="radiogroup" aria-label="花覚え規定問題数">
               <label class="option-card">
                 <input type="radio" name="flowerQuestionCount" value="5" checked>
@@ -588,9 +604,7 @@
       </section>
 
       <!-- 色覚え：最終結果画面 -->
-      <section id="flower-view-session-result" class="card view-section flower-result-card" hidden aria-live="polite">
-        <div id="flower-celebration-layer" class="celebration-layer" aria-hidden="true"></div>
-
+      <section id="flower-view-session-result" class="card view-section" hidden aria-live="polite">
         <div id="flower-session-banner" class="result-banner is-summary">
           <h2 id="flower-session-title" class="result-title">トレーニング終了！</h2>
           <p id="flower-session-subtitle" class="result-subtitle"></p>

@@ -22,6 +22,8 @@ const DEFAULT_FLOWER_STATS = {
   endlessPlays: 0,
   endlessBestScore: 0,
   sequencePlays: 0,
+  sequenceQuestions: 0,
+  sequenceCorrect: 0,
   sequencePerfects: 0,
 };
 
@@ -136,6 +138,8 @@ export function loadFlowerStats() {
     endlessPlays: toNonNegativeInt(parsed.endlessPlays),
     endlessBestScore: toNonNegativeInt(parsed.endlessBestScore),
     sequencePlays: toNonNegativeInt(parsed.sequencePlays),
+    sequenceQuestions: toNonNegativeInt(parsed.sequenceQuestions),
+    sequenceCorrect: toNonNegativeInt(parsed.sequenceCorrect),
     sequencePerfects: toNonNegativeInt(parsed.sequencePerfects),
   };
 }
@@ -177,16 +181,21 @@ export function recordFlowerEndlessSession(score) {
 }
 
 /**
- * 色覚え：連続モード（2問）の結果を記録する
+ * 色覚え：連続モードの結果を記録する
  * @param {number} correctCount
+ * @param {number} totalQuestions
  * @returns {typeof DEFAULT_FLOWER_STATS}
  */
-export function recordFlowerSequenceSession(correctCount) {
+export function recordFlowerSequenceSession(correctCount, totalQuestions) {
   const prev = loadFlowerStats();
+  const safeTotal = Math.max(1, totalQuestions);
+  const safeCorrect = Math.max(0, Math.min(safeTotal, correctCount));
   const next = {
     ...prev,
     sequencePlays: prev.sequencePlays + 1,
-    sequencePerfects: prev.sequencePerfects + (correctCount >= 2 ? 1 : 0),
+    sequenceQuestions: prev.sequenceQuestions + safeTotal,
+    sequenceCorrect: prev.sequenceCorrect + safeCorrect,
+    sequencePerfects: prev.sequencePerfects + (safeCorrect === safeTotal ? 1 : 0),
   };
   writeJson(FLOWER_STORAGE_KEY, next);
   return next;

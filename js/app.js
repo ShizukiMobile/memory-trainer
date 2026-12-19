@@ -27,7 +27,6 @@ import {
   FLOWER_COLORS,
   FLOWER_HOLD_BEFORE_WIND_MS,
   FLOWER_NO_REPEAT_MAX,
-  FLOWER_SEQUENCE_QUESTIONS,
   FLOWER_SINGLE_GAP_MS,
   FLOWER_SINGLE_STEP_MS,
   FLOWER_WIND_DURATION_MS,
@@ -39,7 +38,6 @@ import {
   createFlowerChipRow,
   createFlowerSvg,
   playWindScatterAnimation,
-  renderCelebrationPetals,
 } from './flowerView.js';
 
 const state = {
@@ -168,6 +166,9 @@ function cacheDom() {
   dom.flowerStatNormalAccuracy = document.getElementById('flower-stat-normal-accuracy');
   dom.flowerStatEndlessPlays = document.getElementById('flower-stat-endless-plays');
   dom.flowerStatEndlessBest = document.getElementById('flower-stat-endless-best');
+  dom.flowerStatSequencePlays = document.getElementById('flower-stat-sequence-plays');
+  dom.flowerStatSequenceAccuracy = document.getElementById('flower-stat-sequence-accuracy');
+  dom.flowerStatSequencePerfects = document.getElementById('flower-stat-sequence-perfects');
 
   dom.flowerSettingsForm = document.getElementById('flower-settings-form');
   dom.flowerPlayModeGroup = document.getElementById('flower-play-mode-group');
@@ -200,7 +201,6 @@ function cacheDom() {
   dom.btnFlowerNextRound = document.getElementById('btn-flower-next-round');
   dom.btnFlowerRoundAbort = document.getElementById('btn-flower-round-abort');
 
-  dom.flowerCelebrationLayer = document.getElementById('flower-celebration-layer');
   dom.flowerSessionBanner = document.getElementById('flower-session-banner');
   dom.flowerSessionTitle = document.getElementById('flower-session-title');
   dom.flowerSessionSubtitle = document.getElementById('flower-session-subtitle');
@@ -665,6 +665,12 @@ function renderFlowerSettingsState() {
       : '-';
   dom.flowerStatEndlessPlays.textContent = String(stats.endlessPlays);
   dom.flowerStatEndlessBest.textContent = `${stats.endlessBestScore}問`;
+  dom.flowerStatSequencePlays.textContent = String(stats.sequencePlays);
+  dom.flowerStatSequenceAccuracy.textContent =
+    stats.sequenceQuestions > 0
+      ? `${Math.round((stats.sequenceCorrect / stats.sequenceQuestions) * 100)}%`
+      : '-';
+  dom.flowerStatSequencePerfects.textContent = `${stats.sequencePerfects}回`;
 
   updateFlowerSettingsControls();
 }
@@ -680,10 +686,10 @@ function updateFlowerSettingsControls() {
     input.disabled = !isSingle;
   }
 
-  const showNormalCount = isSingle && playMode !== 'endless';
-  dom.flowerNormalCountGroup.hidden = !showNormalCount;
+  const showQuestionCount = !isSingle || playMode !== 'endless';
+  dom.flowerNormalCountGroup.hidden = !showQuestionCount;
   for (const input of dom.flowerNormalCountGroup.querySelectorAll('input')) {
-    input.disabled = !showNormalCount;
+    input.disabled = !showQuestionCount;
   }
 
   const isNoRepeat = duplicate === 'no_repeat';
@@ -756,12 +762,9 @@ function setFlowerAnswerPanelActive(isActive) {
 }
 
 function startFlowerSession() {
-  const isSequence = state.flowerSettings.style === 'sequence';
   state.flowerSession = {
     questionNumber: 0,
-    totalQuestions: isSequence
-      ? FLOWER_SEQUENCE_QUESTIONS
-      : state.flowerSettings.questionCount,
+    totalQuestions: state.flowerSettings.questionCount,
     correctCount: 0,
     lives: ENDLESS_INITIAL_LIVES,
     history: [],
@@ -961,7 +964,7 @@ function clearFlowerColors() {
 
 function isFlowerSessionFinished() {
   if (state.flowerSettings.style === 'sequence') {
-    return state.flowerSession.questionNumber >= FLOWER_SEQUENCE_QUESTIONS;
+    return state.flowerSession.questionNumber >= state.flowerSession.totalQuestions;
   }
   if (state.flowerSettings.playMode === 'endless') {
     return state.flowerSession.lives <= 0;
@@ -1028,34 +1031,37 @@ function submitFlowerAnswer() {
 
 function finishFlowerSession() {
   state.flowerPhase = 'sessionResult';
-  dom.flowerCelebrationLayer.innerHTML = '';
   dom.flowerNewBestNotice.hidden = true;
 
   if (state.flowerSettings.style === 'sequence') {
+    const total = state.flowerSession.totalQuestions;
     const correct = state.flowerSession.correctCount;
-    const stats = recordFlowerSequenceSession(correct);
+    const stats = recordFlowerSequenceSession(correct, total);
+    const totalAccuracy =
+      stats.sequenceQuestions > 0
+        ? Math.round((stats.sequenceCorrect / stats.sequenceQuestions) * 100)
+        : 0;
 
     dom.flowerSessionBanner.classList.remove('is-correct', 'is-wrong', 'is-summary');
-    if (correct >= 2) {
+    if (correct >= total) {
       dom.flowerSessionBanner.classList.add('is-correct');
       dom.flowerSessionTitle.textContent = 'パーフェクト！';
-      dom.flowerSessionSubtitle.textContent = '2問とも順番どおりに記憶できました！';
-      renderCelebrationPetals(dom.flowerCelebrationLayer);
-    } else if (correct === 1) {
+      dom.flowerSessionSubtitle.textContent = `${total}問とも順番どおりに記憶できました！`;
+    } else if (correct >= 1) {
       dom.flowerSessionBanner.classList.add('is-summary');
-      dom.flowerSessionTitle.textContent = 'おしい！トレーニング終了！';
-      dom.flowerSessionSubtitle.textContent = '2問中 1問正解でした';
+      dom.flowerSessionTitle.textContent = 'いいね！トレーニング終了！';
+      dom.flowerSessionSubtitle.textContent = `${total}問中 ${correct}問正解でした`;
     } else {
       dom.flowerSessionBanner.classList.add('is-wrong');
       dom.flowerSessionTitle.textContent = 'トレーニング終了！';
-      dom.flowerSessionSubtitle.textContent = '2問中 0問正解でした';
+      dom.flowerSessionSubtitle.textContent = `${total}問中 0問正解でした`;
     }
 
     dom.flowerSessionStatsList.hidden = false;
     dom.flowerStat1Label.textContent = '今回のスコア';
-    dom.flowerStat1Value.textContent = `${correct} / ${FLOWER_SEQUENCE_QUESTIONS} 問`;
-    dom.flowerStat2Label.textContent = '連続モード挑戦';
-    dom.flowerStat2Value.textContent = `${stats.sequencePlays} 回`;
+    dom.flowerStat1Value.textContent = `${correct} / ${total} 問`;
+    dom.flowerStat2Label.textContent = '連続モード累計正答率';
+    dom.flowerStat2Value.textContent = `${totalAccuracy}%`;
     dom.flowerStat3Label.textContent = 'パーフェクト達成';
     dom.flowerStat3Value.textContent = `${stats.sequencePerfects} 回`;
 

@@ -212,24 +212,6 @@ function createParticle(width, height, color, isLeaf) {
 }
 
 /**
- * 連続モード「パーフェクト！」時のお祝い花びら演出を描画する
- * @param {HTMLElement} container
- */
-export function renderCelebrationPetals(container) {
-  container.innerHTML = '';
-  for (let i = 0; i < 18; i += 1) {
-    const color = FLOWER_COLORS[i % FLOWER_COLORS.length];
-    const piece = document.createElement('span');
-    piece.className = 'celebration-petal';
-    piece.style.setProperty('--petal-color', `var(--flower-${color.id}, ${color.hex})`);
-    piece.style.left = `${4 + (i * 5.3) % 92}%`;
-    piece.style.animationDelay = `${(i % 6) * 0.12}s`;
-    piece.style.animationDuration = `${1.9 + (i % 4) * 0.25}s`;
-    container.appendChild(piece);
-  }
-}
-
-/**
  * 正解配列と回答配列のアイコン比較チップ行を生成する
  * @param {string[]} sequence
  * @param {boolean[] | null} mismatches
