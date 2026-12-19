@@ -790,6 +790,10 @@ function startNextFlowerRound() {
 
   dom.flowerSlots.className = 'flower-slots';
   dom.flowerSlots.innerHTML = '';
+  dom.flowerSelectedHistory.classList.toggle(
+    'is-two-rows',
+    state.currentFlowerSequence.length > 5
+  );
   renderFlowerAnswerInput();
   setFlowerAnswerPanelActive(false);
   showFlowerView('play');
@@ -900,7 +904,7 @@ function startFlowerWindScatter() {
 
 function enterFlowerAnswerPhase() {
   state.flowerPhase = 'answer';
-  dom.flowerPhaseInstruction.textContent = '咲いた順番に花の色を選んでください（1〜5キー対応）';
+  dom.flowerPhaseInstruction.textContent = '咲いた順番に花の色を選んでください（1〜5キー）';
   setFlowerAnswerPanelActive(true);
 }
 
